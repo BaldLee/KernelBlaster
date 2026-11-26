@@ -35,8 +35,9 @@ async def optimize(run):
     def text_backend(messages):
         signature = "gemm(const half*, const half*, half*, int, cudaStream_t)"
         amended = [
-            {**item, "content": str(item["content"]).replace(
-                "launch_gpu_implementation(void*, void*, void*, int64_t)", signature
+            {**item, "content": re.sub(
+                r"launch_gpu_implementation(?:\(void\*, void\*, void\*, int64_t\))?",
+                signature, item["content"],
             )}
             for item in messages
         ]

@@ -31,7 +31,10 @@ from datetime import datetime
 import threading
 
 def get_elapsed_cycles_v2(text: str) -> int:
-    groups = re.search(r"^\s*(?://\s*)?Elapsed Cycles:\s*([0-9][0-9,]*)\s*$", text, re.M)
+    groups = re.search(
+        r"^\s*(?://\s*)?Elapsed Cycles:\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\s*$",
+        text, re.M,
+    )
     if groups is None:
         raise ValueError("No valid Elapsed Cycles found in text")
     cycles = int(groups.group(1).replace(",", ""))

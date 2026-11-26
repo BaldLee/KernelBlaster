@@ -1209,10 +1209,11 @@ class RLNCUAgent(FeedbackAgent):
             technique_name = optimization_entry.get_composite_id()
         else:
             technique_name = getattr(optimization_entry, "technique", str(optimization_entry))
-        base_label = f"step_{step}_{technique_name}"
+        technique_slug = re.sub(r"[^a-zA-Z0-9_.-]", "_", str(technique_name))[:120]
+        base_label = f"step_{step}_{technique_slug}"
         # Route all per-step artifacts into the trajectory directory when available
         base_dir = trajectory_dir if trajectory_dir is not None else self.folder
-        temp_file = base_dir / f"step_{step}_{technique_name}.cu"
+        temp_file = base_dir / f"{base_label}.cu"
         temp_file.write_text(code)
         
         # Gather current profiling data; tolerate numeric-verification failures
