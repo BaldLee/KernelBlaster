@@ -346,9 +346,9 @@ class RLNCUAgent(FeedbackAgent):
         self.update_frequency = update_frequency
         
         # RL agents
-        self.policy_evaluation_agent = PolicyEvaluationAgent()
-        self.perf_gap_analysis_agent = PerfGapAnalysisAgent()
-        self.parameter_update_agent = ParameterUpdateAgent()
+        self.policy_evaluation_agent = PolicyEvaluationAgent(self.model)
+        self.perf_gap_analysis_agent = PerfGapAnalysisAgent(self.model)
+        self.parameter_update_agent = ParameterUpdateAgent(self.model)
         
         # Tracking
         self.iteration_count = 0
@@ -1103,7 +1103,7 @@ class RLNCUAgent(FeedbackAgent):
                     action=action_name,
                     code=optimized_code,
                     cycles=new_cycles,
-                    predicted_improvement=getattr(optimization_entry, "predicted_improvement", 0.0),
+                    predicted_improvement=getattr(optimization_entry, "predicted_improvement", None) or 0.0,
                     actual_improvement=actual_improvement,
                     reward=reward
                 )

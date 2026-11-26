@@ -274,9 +274,10 @@ Output your recommendations as structured JSON updates that can be applied to th
         
         # Get poorly performing optimizations
         poor_performers = []
-        for state, optimizations in database.optimization_strategies.items():
-            for opt in optimizations:
-                if (opt.actual_improvement is not None and 
+        for state, state_data in database.optimization_strategies.items():
+            for opt in state_data.get("optimizations", []):
+                if (opt.actual_improvement is not None and
+                    opt.predicted_improvement is not None and
                     opt.predicted_improvement > 0 and
                     opt.actual_improvement < opt.predicted_improvement * 0.5):
                     poor_performers.append({
