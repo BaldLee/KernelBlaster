@@ -31,10 +31,13 @@ from datetime import datetime
 import threading
 
 def get_elapsed_cycles_v2(text: str) -> int:
-    groups = re.search(r"Elapsed Cycles: (\d+)", text)
+    groups = re.search(r"^\s*(?://\s*)?Elapsed Cycles:\s*([0-9][0-9,]*)\s*$", text, re.M)
     if groups is None:
-        raise ValueError("No elapsed cycles found in text")
-    return int(groups.group(1))
+        raise ValueError("No valid Elapsed Cycles found in text")
+    cycles = int(groups.group(1).replace(",", ""))
+    if cycles <= 0:
+        raise ValueError("Elapsed Cycles must be positive")
+    return cycles
 
 def get_speedup_from_files(soln_file: Path) -> Tuple[int, int, float]:
     final_text = soln_file.read_text()
@@ -107,6 +110,11 @@ class LLMInterface:
     
     def is_available(self) -> bool:
         """Check if LLM service is available."""
+        from .utils.query import has_text_backend
+
+        if has_text_backend():
+            return True
+
         # This should be a lightweight availability check. We intentionally avoid
         # making network calls here; we only check for configured credentials.
         try:

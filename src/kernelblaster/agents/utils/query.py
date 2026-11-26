@@ -12,6 +12,8 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
 from typing import List, Tuple
 import openai
@@ -35,10 +37,25 @@ __all__ = [
     "trim_messages",
     "to_dict_recursive",
     "extract_code_from_response",
+    "set_text_backend",
 ]
 
 # Lazy import to avoid loading heavy dependencies if not using local models
 _local_llm_module = None
+_text_backend = ContextVar("text_backend", default=None)
+
+
+@contextmanager
+def set_text_backend(backend):
+    token = _text_backend.set(backend)
+    try:
+        yield
+    finally:
+        _text_backend.reset(token)
+
+
+def has_text_backend():
+    return _text_backend.get() is not None
 
 TIMEOUT = 1800
 # Rough estimation of the maximum tokens as tokenization is expensive
@@ -283,6 +300,15 @@ async def generate_code(messages, n_tasks=1, model=None) -> LLMResponse:
     - Local models (e.g., Qwen2.5-Coder-32B-Instruct) when model name indicates local usage
     - Automatic batching for local models via batch queue
     """
+    backend = _text_backend.get()
+    if backend is not None:
+        start = time.monotonic()
+        generations = []
+        for _ in range(n_tasks):
+            generations.append(await asyncio.to_thread(backend, messages))
+        return LLMResponse(deepcopy(messages), generations, {}, model, n_tasks,
+                           time.monotonic() - start)
+
     # Check if this is a local model
     global _local_llm_module
     if _local_llm_module is None:
